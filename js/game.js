@@ -1173,14 +1173,12 @@
     g.addColorStop(0, '#0f2a1f'); g.addColorStop(1, '#173b2c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  // scannable QR code: white card with quiet zone, dark modules
+  // scannable QR code: dark modules on white (the white card doubles as the quiet zone)
   function drawQR(x, y, m) {
-    const n = QR.length, pad = 4 * m, size = n * m + pad * 2;
-    rr(x - 4, y - 4, size + 8, size + 30, 8, '#ffe066');
-    rect(x, y, size, size, '#ffffff');
+    const n = QR.length;
     ctx.fillStyle = '#0b1a14';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (QR[r][c] === '1') ctx.fillRect(x + pad + c * m, y + pad + r * m, m, m);
-    text('SCAN TO PLAY', x + size / 2, y + size + 8, 7, '#1b2a20', 'center', false);
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (QR[r][c] === '1') ctx.fillRect(x + c * m, y + r * m, m, m);
+    return n * m;
   }
   function drawTitle() {
     // attract mode: the valley scrolls behind, blurred and dimmed so the menu reads cleanly
@@ -1196,34 +1194,40 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     const touchUI = document.body.classList.contains('touch');
     // logo (original wordmark)
-    const bob = Math.sin(T * 2) * 3;
-    rr(W / 2 - 290, 28 + bob, 580, 112, 18, '#2e9d5b'); rr(W / 2 - 282, 36 + bob, 564, 96, 14, '#1f7a45');
-    text('PIED PIPER', W / 2, 52 + bob, 42, '#fff', 'center');
-    text('SKATE THE VALLEY', W / 2, 108 + bob, 14, '#b9f6ca', 'center');
+    const bob = Math.sin(T * 2) * 2;
+    rr(W / 2 - 270, 18 + bob, 540, 96, 16, '#2e9d5b'); rr(W / 2 - 263, 25 + bob, 526, 82, 12, '#1f7a45');
+    text('PIED PIPER', W / 2, 38 + bob, 36, '#fff', 'center');
+    text('SKATE THE VALLEY', W / 2, 86 + bob, 12, '#b9f6ca', 'center');
     // cast on a stage panel
-    rr(W / 2 - 350, 160, 700, 196, 16, 'rgba(255,255,255,.06)');
-    ctx.strokeStyle = 'rgba(185,246,202,.18)'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 349, 161, 698, 194);
+    rr(W / 2 - 330, 128, 660, 168, 16, 'rgba(255,255,255,.06)');
+    ctx.strokeStyle = 'rgba(185,246,202,.18)'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 329, 129, 658, 166);
     const cast = ['gilfoyle', 'dinesh', 'jared', 'richard', 'erlich', 'monica', 'jian'];
     cast.forEach((k, i) => {
-      const x = W / 2 - 285 + i * 95;
-      ell(x, 322, 34, 6, 'rgba(0,0,0,.35)');
-      drawPerson(x, 322, CH[k], 0.9, { anim: k === 'jared' ? 'point' : (k === 'gilfoyle' ? 'fold' : 'idle'), t: T + i, mood: k === 'erlich' || k === 'gilfoyle' ? 'smug' : (k === 'richard' ? 'worried' : 'happy'), look: i < 3 ? 1 : -1, hs: k === 'jared' && bigHead ? 1.7 : 1 });
-      text(CH[k].name, x, 334, 7, k === 'jared' ? '#ffe066' : '#cfd8dc', 'center', false);
+      const x = W / 2 - 270 + i * 90;
+      ell(x, 268, 32, 5, 'rgba(0,0,0,.35)');
+      drawPerson(x, 268, CH[k], 0.82, { anim: k === 'jared' ? 'point' : (k === 'gilfoyle' ? 'fold' : 'idle'), t: T + i, mood: k === 'erlich' || k === 'gilfoyle' ? 'smug' : (k === 'richard' ? 'worried' : 'happy'), look: i < 3 ? 1 : -1, hs: k === 'jared' && bigHead ? 1.7 : 1 });
+      text(CH[k].name, x, 278, 7, k === 'jared' ? '#ffe066' : '#cfd8dc', 'center', false);
     });
-    // start button
+    // primary CTA
     const pulse = 0.85 + 0.15 * Math.sin(T * 4);
     ctx.globalAlpha = pulse;
-    rr(W / 2 - 180, 376, 360, 46, 23, '#ffe066');
+    rr(W / 2 - 170, 310, 340, 42, 21, '#ffe066');
     ctx.globalAlpha = 1;
-    text(touchUI ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 392, 13, '#1b2a20', 'center', false);
-    // controls
-    text(touchUI ? 'Hold left / right side to skate   Tap middle to save' : 'ARROWS skate   UP ollie   SPACE save   Q sticky wall   M mute   P pause', W / 2, 438, 8, '#b2c8bd', 'center', false);
-    if (best) text('BEST SCORE ' + best, W / 2, 456, 8, '#b9f6ca', 'center', false);
-    drawQR(W - 128, 14, 3);
+    text(touchUI ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 325, 12, '#1b2a20', 'center', false);
+    text(touchUI ? 'Hold left / right side to skate   Tap middle to save' : 'ARROWS skate   UP ollie   SPACE save   Q sticky wall   M mute   P pause', W / 2, 364, 7, '#b2c8bd', 'center', false);
+    // secondary CTA: scan to play on a phone
+    const m = 2, q = QR.length * m, cw = 300, ch = q + 16, cx = W / 2 - cw / 2, cy = 384;
+    rr(cx, cy, cw, ch, 10, '#ffffff');
+    drawQR(cx + 8, cy + 8, m);
+    const tx = cx + q + 24;
+    text('SCAN TO PLAY', tx, cy + 14, 10, '#1f7a45', 'left', false);
+    text('on your phone, or share', tx, cy + 34, 7, '#37474f', 'left', false);
+    text('it with a friend', tx, cy + 47, 7, '#37474f', 'left', false);
+    if (best) text('BEST ' + best, tx, cy + 64, 7, '#2e9d5b', 'left', false);
     // footer
-    rect(0, 494, W, 46, 'rgba(0,0,0,.45)');
-    text('A fan-made tribute to HBO\'s Silicon Valley. Not affiliated with or endorsed by HBO.', W / 2, 504, 7, '#90a4ae', 'center', false);
-    text('Original art, code and music. Character names and short quotes belong to their owners.', W / 2, 520, 7, '#78909c', 'center', false);
+    rect(0, 500, W, 40, 'rgba(0,0,0,.45)');
+    text('A fan-made tribute to HBO\'s Silicon Valley. Not affiliated with or endorsed by HBO.', W / 2, 507, 7, '#90a4ae', 'center', false);
+    text('Original art, code and music. Character names and short quotes belong to their owners.', W / 2, 522, 7, '#78909c', 'center', false);
   }
   function drawSeasonCard() {
     const S = SEASONS[G.season];
