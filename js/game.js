@@ -8,7 +8,7 @@
   cv.width = W; cv.height = H;
   ART.setCtx(ctx);
   const { rect, rr, circ, ell, poly, stroke, arcStroke, shade, CH, drawPerson, drawHead, skateboard, stickyNote, food } = ART;
-  const { ZONES, SEASONS, QUOTES, NEWS, JARED_IDLE, BANTER, PITCH_LINES, FOODS, ANTON_TICKER, BILLBOARDS } = DATA;
+  const { QR, PLAY_URL, ZONES, SEASONS, QUOTES, NEWS, JARED_IDLE, BANTER, PITCH_LINES, FOODS, ANTON_TICKER, BILLBOARDS } = DATA;
   const FONT = '"Press Start 2P", ui-monospace, monospace';
 
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -1173,6 +1173,15 @@
     g.addColorStop(0, '#0f2a1f'); g.addColorStop(1, '#173b2c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
+  // scannable QR code: white card with quiet zone, dark modules
+  function drawQR(x, y, m) {
+    const n = QR.length, pad = 4 * m, size = n * m + pad * 2;
+    rr(x - 4, y - 4, size + 8, size + 30, 8, '#ffe066');
+    rect(x, y, size, size, '#ffffff');
+    ctx.fillStyle = '#0b1a14';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (QR[r][c] === '1') ctx.fillRect(x + pad + c * m, y + pad + r * m, m, m);
+    text('SCAN TO PLAY', x + size / 2, y + size + 8, 7, '#1b2a20', 'center', false);
+  }
   function drawTitle() {
     // attract mode: the valley scrolls behind, blurred and dimmed so the menu reads cleanly
     if (!G) newGame();
@@ -1210,6 +1219,7 @@
     // controls
     text(touchUI ? 'Hold left / right side to skate   Tap middle to save' : 'ARROWS skate   UP ollie   SPACE save   Q sticky wall   M mute   P pause', W / 2, 438, 8, '#b2c8bd', 'center', false);
     if (best) text('BEST SCORE ' + best, W / 2, 456, 8, '#b9f6ca', 'center', false);
+    drawQR(W - 128, 14, 3);
     // footer
     rect(0, 494, W, 46, 'rgba(0,0,0,.45)');
     text('A fan-made tribute to HBO\'s Silicon Valley. Not affiliated with or endorsed by HBO.', W / 2, 504, 7, '#90a4ae', 'center', false);
