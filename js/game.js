@@ -48,6 +48,7 @@
   let konamiI = 0;
   const norm = k => (k === ' ' || k === 'Spacebar') ? ' ' : k.toLowerCase();
   addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && e.key === 'Enter')) return; // typing a leaderboard name
     const k = norm(e.key);
     if (!keys[k]) pressedK.add(k);
     keys[k] = true;
@@ -249,7 +250,7 @@
 
   function newGame() {
     G = {
-      season: 1, runway: 5, notes: bigHead ? 3 : 0, saves: 0, seasonSaves: 0, score: 0,
+      season: 1, runway: 5, notes: bigHead ? 3 : 0, collected: 0, saves: 0, seasonSaves: 0, score: 0,
       jx: 200, jvx: 0, jh: 0, jvy: 0, stumble: 0, facing: 1, cam: 0,
       spawnT: 2.5, freeze: 0, idleT: 0, idleLine: null,
       cones: [], popups: [], parts: [], mini: null, miniZone: null, miniEnd: 0,
@@ -752,7 +753,7 @@
     G.mini = null; G.miniZone = null;
     if (result === 'win') {
       z.crisis = false;
-      G.notes++; G.saves++; G.seasonSaves++;
+      G.notes++; G.collected++; G.saves++; G.seasonSaves++;
       const pts = 100 * G.season + Math.round(z.t * 5);
       G.score += pts;
       popup('+1 STICKY NOTE', z.x, 250, '#ffe066'); popup('+' + pts, z.x, 280, '#b9f6ca');
@@ -778,6 +779,7 @@
     best = Math.max(best, G.score); store.set('best', best);
     scene = kind; G.cardT = 0;
     if (kind === 'win') sfx.win();
+    LB.offer({ notes: G.collected, score: G.score, season: G.season, won: kind === 'win' });
   }
 
   // ---------------- world update ----------------
@@ -1081,7 +1083,8 @@
     // notes
     stickyNote(170, 34, 0.9, -0.1);
     text('x' + G.notes, 186, 28, 12, '#ffe066');
-    text(G.notes >= 2 ? 'Q: WALL' : 'Q: need 2', 162, 50, 6, G.notes >= 2 ? '#fff59d' : '#607d8b');
+    text('COLLECTED ' + G.collected, 162, 58, 6, '#cfd8dc');
+    text(G.notes >= 2 ? 'Q: WALL' : 'Q: need 2', 162, 47, 6, G.notes >= 2 ? '#fff59d' : '#607d8b');
     // season
     const S = SEASONS[G.season];
     text('S' + G.season + ': ' + S.title, 300, 17, 10, '#b9f6ca');
@@ -1250,9 +1253,9 @@
     rr(130, 50, 700, 440, 16, 'rgba(10,20,16,.92)');
     text('OUT OF RUNWAY', W / 2, 80, 26, '#ff5252', 'center');
     text('Pied Piper has run out of money. Again.', W / 2, 124, 10, '#e0f2f1', 'center');
-    drawPerson(W / 2 - 150, 300, CH.richard, 1.1, { anim: 'idle', t: T, mood: 'sad' });
-    drawPerson(W / 2 + 150, 300, CH.jared, 1.1, { anim: 'idle', t: T, mood: 'sad', hs: bigHead ? 1.7 : 1 });
-    const rows = [['SEASON REACHED', G.season + ' - ' + SEASONS[G.season].title], ['SCENES SAVED', G.saves], ['STICKY NOTES', G.notes], ['SCORE', G.score], ['BEST', best]];
+    drawPerson(W / 2 - 265, 300, CH.richard, 1.1, { anim: 'idle', t: T, mood: 'sad' });
+    drawPerson(W / 2 + 290, 300, CH.jared, 1.1, { anim: 'idle', t: T, mood: 'sad', hs: bigHead ? 1.7 : 1 });
+    const rows = [['SEASON REACHED', G.season + ' - ' + SEASONS[G.season].title], ['SCENES SAVED', G.saves], ['STICKY NOTES COLLECTED', G.collected], ['SCORE', G.score], ['BEST', best]];
     rows.forEach((r, i) => { text(r[0], W / 2 - 70, 170 + i * 26, 10, '#9fb3bf', 'left'); text(String(r[1]), W / 2 + 230, 170 + i * 26, 10, '#fff', 'right'); });
     text('"Donald \'Jared\' Dunn did his best."', W / 2, 340, 10, '#b9f6ca', 'center');
     if (G.cardT > 1) text(document.body.classList.contains('touch') ? 'TAP TO PIVOT (RESTART)' : 'SPACE TO PIVOT (RESTART)', W / 2, 420, 12, '#ffe066', 'center');
@@ -1266,9 +1269,48 @@
     para('PiperNet got so good it was almost dangerous, so the team made the hardest call of all and walked away on purpose. Jared would like to thank every one of his sticky notes.', 160, 140, 640, 10, '#e0f2f1', 1.8);
     const cast = ['gilfoyle', 'dinesh', 'jared', 'richard', 'erlich', 'monica', 'jian', 'bighead'];
     cast.forEach((k, i) => drawPerson(W / 2 - 280 + i * 80, 360, CH[k], 0.8, { anim: 'cheer', t: T + i * 0.3, mood: k === 'gilfoyle' ? 'smug' : 'happy', hs: k === 'jared' && bigHead ? 1.7 : undefined }));
-    text('SCORE ' + G.score + '   STICKY NOTES ' + G.notes + '   BEST ' + best, W / 2, 392, 10, '#ffe066', 'center');
+    text('SCORE ' + G.score + '   STICKY NOTES ' + G.collected + '   BEST ' + best, W / 2, 392, 10, '#ffe066', 'center');
     if (G.cardT > 1.2) text(document.body.classList.contains('touch') ? 'TAP TO PLAY AGAIN' : 'SPACE TO PLAY AGAIN', W / 2, 440, 12, '#ffe066', 'center');
   }
+
+  // ---------------- leaderboard (stored in this browser) ----------------
+  const LB = (() => {
+    const tab = document.getElementById('lb-tab'), panel = document.getElementById('lb-panel'), list = document.getElementById('lb-list');
+    const form = document.getElementById('lb-form'), nameIn = document.getElementById('lb-name'), formNote = document.getElementById('lb-form-note');
+    let pending = null;
+    const load = () => { const v = store.get('board', []); return Array.isArray(v) ? v : []; };
+    const rank = a => a.sort((x, y) => y.notes - x.notes || y.score - x.score).slice(0, 10);
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    function render() {
+      const rows = load();
+      list.innerHTML = rows.length ? rows.map((r, i) => `<li><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="s">${r.notes}<i></i></span><span class="p">${r.score}</span></li>`).join('')
+        : '<li class="empty">No scores yet. Save scenes to collect sticky notes.</li>';
+    }
+    function open(v) { panel.hidden = !v; tab.setAttribute('aria-expanded', String(v)); if (v) render(); }
+    tab.addEventListener('click', e => { e.stopPropagation(); open(panel.hidden); });
+    document.getElementById('lb-close').addEventListener('click', () => open(false));
+    function offer(entry) {
+      if (!entry.notes) return;
+      const rows = load();
+      if (rows.length >= 10 && rank(rows.slice())[9].notes > entry.notes) return;
+      pending = entry;
+      formNote.textContent = entry.notes + ' sticky notes collected' + (entry.won ? '. You finished the show!' : '.');
+      nameIn.value = store.get('lastName', '');
+      open(true); form.hidden = false;
+      setTimeout(() => nameIn.focus(), 50);
+    }
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!pending) return;
+      const name = (nameIn.value.trim() || 'Anonymous').slice(0, 14);
+      store.set('lastName', name);
+      store.set('board', rank(load().concat([{ name, ...pending, at: Date.now() }])));
+      pending = null; form.hidden = true; nameIn.blur(); render();
+    });
+    document.getElementById('lb-skip').addEventListener('click', () => { pending = null; form.hidden = true; });
+    render();
+    return { offer, open };
+  })();
 
   // ---------------- main loop ----------------
   let last = performance.now();
@@ -1290,7 +1332,8 @@
       // keep drawing, skip updates
     } else if (scene === 'title') {
       music(dt, 1);
-      if (go && !fontsReady) startQueued = true; // never drop an early press; start once the font is ready
+      if (go && !fontsReady) startQueued = true;
+      if (go) LB.open(false); // never drop an early press; start once the font is ready
       if ((go || startQueued) && fontsReady) {
         startQueued = false; newGame(); scene = 'season'; G.cardT = 0; sfx.note(); }
     } else if (scene === 'season') {

@@ -28,6 +28,27 @@
     #rotate { display: flex !important; }
   }
   #rotate { display: none; position: fixed; inset: auto 0 0 0; justify-content: center; padding: 10px 16px; font-size: 9px; color: #ffe066; text-align: center; line-height: 1.6; pointer-events: none; top: 8px; bottom: auto; }
+  #lb-tab { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); font: inherit; font-size: 9px; color: #1b2a20; background: #ffe066; border: 0; border-radius: 10px; padding: 9px 12px; cursor: pointer; opacity: .55; transition: opacity .2s; }
+  #lb-tab:hover, #lb-tab:focus-visible, #lb-tab[aria-expanded="true"] { opacity: 1; outline: 2px solid #fff3; }
+  body[data-scene="play"] #lb-tab, body[data-scene="mini"] #lb-tab, body[data-scene="quote"] #lb-tab, body[data-scene="play"] #lb-panel, body[data-scene="mini"] #lb-panel { display: none; }
+  #lb-panel { position: fixed; left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(52px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; background: #0f241b; color: #e8f5e9; border: 2px solid #2e9d5b; border-radius: 14px; padding: 14px; box-shadow: 0 10px 30px #0008; font-size: 9px; line-height: 1.6; }
+  #lb-panel h2 { margin: 0 0 10px; font-size: 11px; color: #b9f6ca; display: flex; justify-content: space-between; align-items: center; }
+  #lb-panel h2 button { font: inherit; font-size: 9px; background: none; border: 0; color: #90a4ae; cursor: pointer; }
+  #lb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  #lb-list li { display: grid; grid-template-columns: 22px 1fr auto 56px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+  #lb-list li:first-child .n { color: #ffe066; }
+  #lb-list .r { color: #78909c; } #lb-list .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  #lb-list .s { color: #ffe066; display: inline-flex; gap: 4px; align-items: center; } #lb-list .s i { width: 8px; height: 8px; background: #ffe066; display: inline-block; transform: rotate(-8deg); }
+  #lb-list .p { text-align: right; color: #90a4ae; } #lb-list .empty { display: block; color: #90a4ae; }
+  #lb-head { display: grid; grid-template-columns: 22px 1fr auto 56px; gap: 8px; color: #607d8b; font-size: 7px; margin-bottom: 6px; } #lb-head span:last-child { text-align: right; }
+  #lb-form { margin-top: 12px; display: grid; gap: 8px; border-top: 1px solid #2e9d5b55; padding-top: 12px; }
+  #lb-form p { margin: 0; color: #ffe066; }
+  #lb-form[hidden], #lb-panel[hidden] { display: none; }
+  #lb-form .row { display: flex; gap: 6px; }
+  #lb-name { flex: 1; min-width: 0; font: inherit; font-size: 10px; padding: 8px; border-radius: 8px; border: 2px solid #2e9d5b; background: #06160f; color: #fff; }
+  #lb-form button { font: inherit; font-size: 9px; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; background: #2e9d5b; color: #fff; }
+  #lb-form #lb-skip { background: none; color: #90a4ae; padding: 4px 0; text-align: left; }
+  #lb-panel .fine { margin: 10px 0 0; color: #607d8b; font-size: 7px; }
 </style>
 </head>
 <body>
@@ -46,8 +67,21 @@
       <button data-k=" " class="save">SAVE</button>
     </div>
   </div>
-  <script src="js/art.js?v=6"></script>
-  <script src="js/data.js?v=6"></script>
-  <script src="js/game.js?v=6"></script>
+  <button id="lb-tab" type="button" aria-expanded="false" aria-controls="lb-panel" title="Leaderboard">&#127942; BOARD</button>
+  <section id="lb-panel" hidden aria-label="Leaderboard">
+    <h2>STICKY NOTE LEADERS <button id="lb-close" type="button" aria-label="Close leaderboard">X</button></h2>
+    <div id="lb-head"><span>#</span><span>NAME</span><span>NOTES</span><span>SCORE</span></div>
+    <ol id="lb-list"></ol>
+    <form id="lb-form" hidden>
+      <p id="lb-form-note"></p>
+      <label for="lb-name">Your name for the board</label>
+      <div class="row"><input id="lb-name" maxlength="14" autocomplete="nickname" placeholder="Jared"><button type="submit">SAVE</button></div>
+      <button id="lb-skip" type="button">Skip</button>
+    </form>
+    <p class="fine">Ranked by sticky notes collected. Scores are saved in this browser.</p>
+  </section>
+  <script src="js/art.js?v=7"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/game.js?v=7"></script>
 </body>
 </html>
