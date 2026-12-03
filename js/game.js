@@ -29,6 +29,30 @@
     if (shadow) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillText(str, x + 2, y + 2); }
     ctx.fillStyle = color; ctx.fillText(str, x, y);
   }
+
+  // ---------------- comic pop effects ----------------
+  const popScale = a => a <= 0 ? 0 : a < 0.12 ? (a / 0.12) * 1.35 : a < 0.24 ? 1.35 - (a - 0.12) / 0.12 * 0.35 : 1;
+  function starburst(x, y, r1, r2, n, col, rot = 0) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? r2 : r1; pts.push(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+    poly(pts, col);
+  }
+  function outlined(str, x, y, size, fill, line = '#111', lw = 5) {
+    ctx.font = size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = line; ctx.strokeText(str, x, y);
+    ctx.fillStyle = fill; ctx.fillText(str, x, y);
+  }
+  function popBadge(str, x, y, size, fill, bg, age, burst) {
+    const k = popScale(age); if (k <= 0) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.rotate(-0.05);
+    if (burst) starburst(0, 0, 20 + str.length * size * 0.42, 10 + str.length * size * 0.3, 14, burst, age * 1.5);
+    ctx.font = size + 'px ' + FONT; const w = ctx.measureText(str).width + 26, h = size + 20;
+    rr(-w / 2 + 4, -h / 2 + 5, w, h, 10, 'rgba(0,0,0,.45)');
+    rr(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 12, '#111');
+    rr(-w / 2, -h / 2, w, h, 9, bg);
+    outlined(str, 0, 1, size, fill, '#111', 4);
+    ctx.restore();
+  }
   function wrap(str, maxW, size) {
     ctx.font = size + 'px ' + FONT;
     const words = str.split(' '), lines = []; let cur = '';
@@ -768,7 +792,7 @@
       G.notes++; G.collected++; G.saves++; G.seasonSaves++;
       const pts = 100 * G.season + Math.round(z.t * 5);
       G.score += pts;
-      popup('+1 STICKY NOTE', z.x, 250, '#ffe066'); popup('+' + pts, z.x, 280, '#b9f6ca');
+      popup('+1 STICKY NOTE', z.x, 250, '#ffe066'); popup('+' + pts, z.x, 296, '#b9f6ca');
       burstNotes(z.x - G.cam, 330, 18);
       sfx.note();
       const S = SEASONS[G.season];
@@ -1081,7 +1105,7 @@
     if (G.car.on) drawCar(S(G.car.x));
     drawJared(S(G.jx), FEET - G.jh);
     if (G.idleLine && scene === 'play') bubble(S(G.jx), FEET - 110, G.idleLine.t);
-    for (const p of G.popups) { ctx.globalAlpha = Math.min(1, p.t * 2); text(p.txt, S(p.x), p.y, 11, p.c, 'center'); ctx.globalAlpha = 1; }
+    for (const p of G.popups) { ctx.globalAlpha = Math.min(1, p.t * 2); const big = p.txt.includes('STICKY'); popBadge(p.txt, S(p.x), p.y, big ? 15 : 12, p.c, big ? '#d32f2f' : '#263238', 1.4 - p.t, big ? '#ffe066' : null); ctx.globalAlpha = 1; }
     for (const p of G.parts) { ctx.globalAlpha = Math.min(1, p.t * 2); stickyNote(p.x, p.y, 0.7, p.r, p.c); ctx.globalAlpha = 1; }
     if (G.freeze > 0) { ctx.globalAlpha = 0.12; rect(0, 0, W, H, '#4fc3f7'); ctx.globalAlpha = 1; }
   }
@@ -1401,9 +1425,15 @@
         G.mini.draw();
         if (G.mini.done) {
           const win = G.mini.done === 'win';
-          rr(W / 2 - 170, H / 2 - 40, 340, 80, 14, win ? '#2e9d5b' : '#c62828');
-          text(win ? 'SCENE SAVED!' : 'FAILED', W / 2, H / 2 - 22, 20, '#fff', 'center');
-          if (win) text('+1 STICKY NOTE', W / 2, H / 2 + 12, 10, '#ffe066', 'center');
+          const age = G.miniEnd, k = popScale(age);
+          ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.45, age * 2) + ')'; ctx.fillRect(0, 0, W, H);
+          ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.rotate(win ? -0.06 : 0.05 + Math.sin(age * 40) * 0.02 * (1 - Math.min(1, age * 2)));
+          starburst(0, 0, 230, 150, 16, win ? '#ffe066' : '#ff8a80', age * 0.8);
+          starburst(0, 0, 190, 130, 16, win ? '#ff9800' : '#b71c1c', -age * 0.6);
+          rr(-178, -50, 356, 100, 16, '#111'); rr(-172, -44, 344, 88, 12, win ? '#2e9d5b' : '#c62828');
+          outlined(win ? 'SCENE SAVED!' : 'FAILED!', 0, win ? -12 : 0, 26, '#fff', '#111', 7);
+          if (win) { outlined('+1 STICKY NOTE', 0, 24, 13, '#ffe066', '#111', 5); stickyNote(150, -46, 1.4, 0.3); stickyNote(-150, 40, 1.2, -0.3); }
+          ctx.restore();
         }
       }
       if (scene === 'quote') drawQuote();

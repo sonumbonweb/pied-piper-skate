@@ -44,7 +44,7 @@ const ART = (() => {
 
   // ---------- cast (original caricatures; colour cues only) ----------
   const CH = {
-    jared:   { name: 'JARED', skin: '#f7dccb', hair: 'neat', hc: '#4a2f22', top: 'sweater', shirt: '#9aa0b4', collar: '#efe3d6', pants: '#7d7f8c', shoe: '#3b3b44', tall: true, slim: true, tablet: true },
+    jared:   { name: 'JARED', skin: '#f7dccb', hair: 'neat', hc: '#4a2f22', top: 'super', shirt: '#2f5fd0', collar: '#efe3d6', pants: '#2a52b8', shoe: '#d32f2f', glove: '#d32f2f', cape: '#e53935', tall: true, slim: true, tablet: true },
     richard: { name: 'RICHARD', skin: '#f4cdb3', hair: 'curly', hc: '#6b4026', top: 'hoodie', shirt: '#c0392b', inner: '#f3d9d9', pants: '#3d5a80', shoe: '#e8e8e8' },
     erlich:  { name: 'ERLICH', skin: '#f2c3a7', hair: 'mane', hc: '#b5562b', beard: 'goatee', bc: '#9c4722', top: 'turtleblazer', shirt: '#4a1f2b', blazer: '#7d7a76', pants: '#3a3f4a', shoe: '#2b2b2b', big: true },
     gilfoyle:{ name: 'GILFOYLE', skin: '#efc9ae', hair: 'long', hc: '#3a2a22', beard: 'full', bc: '#1e1612', top: 'plaid', shirt: '#b3262e', plaid: '#2a0e10', inner: '#4f5a52', pants: '#1d1d22', shoe: '#111', glasses: 'clear', pendant: true },
@@ -189,6 +189,11 @@ const ART = (() => {
     const tH = c.big ? 34 : 30;
     const tTop = -legH - tH + 4;
     const bob = anim === 'idle' ? Math.sin(t * 2.2 + x * 0.05) * 0.8 : 0;
+    if (c.cape) { // superhero cape, flows back harder while skating
+      const fl = anim === 'skate' ? 22 : 6, w = Math.sin(t * 9) * (anim === 'skate' ? 4 : 1.5);
+      poly([-bw / 2 + 2, tTop + 2, bw / 2 - 2, tTop + 2, bw / 2 - 4 - fl * 0.5, -6 + w, -bw / 2 - 4 - fl, -2 - w], c.cape);
+      poly([bw / 2 - 4 - fl * 0.5, -6 + w, -bw / 2 - 4 - fl, -2 - w, -bw / 2 - 2 - fl, -7 - w, bw / 2 - 6 - fl * 0.5, -10 + w], shade(c.cape, -25));
+    }
     // legs
     let la = 0, lb = 0;
     if (anim === 'walk') { la = Math.sin(t * 10) * 4; lb = -la; }
@@ -216,7 +221,7 @@ const ART = (() => {
       rr(-4.5, -2, 9, 26, 4.5, sleeve);
       if (c.top === 'plaid') { rect(-4.5, 6, 9, 2, c.plaid); rect(-4.5, 14, 9, 2, c.plaid); rect(-1, -2, 2, 26, c.plaid); }
       if (c.top === 'rugby') { rect(-4.5, 6, 9, 4, c.stripe); rect(-4.5, 16, 9, 4, c.stripe); }
-      circ(0, 26, 4.5, c.skin);
+      circ(0, 26, 4.5, c.glove || c.skin);
       if (kind === 'point') rr(-1.5, 26, 3, 9, 1.5, c.skin);
       ctx.restore();
     };
@@ -262,6 +267,14 @@ const ART = (() => {
       case 'blazer':
         rr(tx, tTop, bw, tH, 10, c.blazer);
         poly([-6, tTop, 6, tTop, 0, tTop + 16], c.shirt);
+        break;
+      case 'super':
+        rect(tx + 1, tTop + tH - 8, bw - 2, 5, '#ffd23f'); rect(-3, tTop + tH - 8, 6, 5, '#f9a825');
+        ctx.save(); ctx.translate(0, tTop + 12); ctx.rotate(-0.08);
+        poly([-9, -7, 9, -7, 9, 3, 4, 8, -9, 8], '#ffe066'); poly([9, 3, 4, 8, 4, 3], '#e0b800');
+        ctx.fillStyle = '#d32f2f'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('J', 0, 1);
+        ctx.restore();
+        poly([-7, tTop, 7, tTop, 0, tTop + 4], '#e53935');
         break;
       case 'tee':
         ell(0, tTop + 1, 7, 3, shade(c.shirt, -20));
