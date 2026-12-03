@@ -44,7 +44,7 @@ const ART = (() => {
 
   // ---------- cast (original caricatures; colour cues only) ----------
   const CH = {
-    jared:   { name: 'JARED', skin: '#f7dccb', hair: 'neat', hc: '#4a2f22', top: 'super', shirt: '#2f5fd0', collar: '#efe3d6', pants: '#2a52b8', shoe: '#d32f2f', glove: '#d32f2f', cape: '#e53935', tall: true, slim: true, tablet: true },
+    jared:   { name: 'JARED', skin: '#f7dccb', hair: 'neat', hc: '#4a2f22', top: 'sweater', shirt: '#a7a9b8', collar: '#f4f1ea', pants: '#6f7383', shoe: '#3b3b44', cuffs: true, tall: true, slim: true, tablet: true },
     richard: { name: 'RICHARD', skin: '#f4cdb3', hair: 'curly', hc: '#6b4026', top: 'hoodie', shirt: '#c0392b', inner: '#f3d9d9', pants: '#3d5a80', shoe: '#e8e8e8' },
     erlich:  { name: 'ERLICH', skin: '#f2c3a7', hair: 'mane', hc: '#b5562b', beard: 'goatee', bc: '#9c4722', top: 'turtleblazer', shirt: '#4a1f2b', blazer: '#7d7a76', pants: '#3a3f4a', shoe: '#2b2b2b', big: true },
     gilfoyle:{ name: 'GILFOYLE', skin: '#efc9ae', hair: 'long', hc: '#3a2a22', beard: 'full', bc: '#1e1612', top: 'plaid', shirt: '#b3262e', plaid: '#2a0e10', inner: '#4f5a52', pants: '#1d1d22', shoe: '#111', glasses: 'clear', pendant: true },
@@ -221,6 +221,7 @@ const ART = (() => {
       rr(-4.5, -2, 9, 26, 4.5, sleeve);
       if (c.top === 'plaid') { rect(-4.5, 6, 9, 2, c.plaid); rect(-4.5, 14, 9, 2, c.plaid); rect(-1, -2, 2, 26, c.plaid); }
       if (c.top === 'rugby') { rect(-4.5, 6, 9, 4, c.stripe); rect(-4.5, 16, 9, 4, c.stripe); }
+      if (c.cuffs) rr(-4.5, 21, 9, 3.5, 1.5, c.collar);
       circ(0, 26, 4.5, c.glove || c.skin);
       if (kind === 'point') rr(-1.5, 26, 3, 9, 1.5, c.skin);
       ctx.restore();
@@ -237,7 +238,12 @@ const ART = (() => {
     rr(tx, tTop, bw, tH, 10, c.shirt);
     switch (c.top) {
       case 'sweater':
-        poly([-7, tTop, 0, tTop + 7, 7, tTop, 5, tTop - 1, 0, tTop + 3, -5, tTop - 1], c.collar);
+        // V-neck sweater over a buttoned dress shirt
+        poly([-7, tTop - 1, 7, tTop - 1, 0, tTop + 13], c.collar);
+        stroke([-7, tTop - 1, 0, tTop + 13, 7, tTop - 1], shade(c.shirt, -22), 2);
+        poly([-7, tTop - 2, -1, tTop + 2, -5, tTop + 6], '#ffffff'); poly([7, tTop - 2, 1, tTop + 2, 5, tTop + 6], '#ffffff');
+        stroke([0, tTop + 2, 0, tTop + 12], shade(c.collar, -18), 1);
+        circ(0, tTop + 6, 0.9, '#8d8d8d'); circ(0, tTop + 10, 0.9, '#8d8d8d');
         rect(tx + 2, tTop + tH - 5, bw - 4, 4, shade(c.shirt, -14));
         break;
       case 'hoodie':
