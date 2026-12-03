@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pied Piper: Skate the Valley</title>
+<meta name="description" content="A fan-made browser game tribute to HBO's Silicon Valley. Jared skates across the valley keeping Pied Piper alive. Not affiliated with HBO.">
+<meta name="theme-color" content="#0f2a1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0b1a14; --btn: rgba(255,255,255,.14); --btn-on: rgba(255,224,102,.55); --fg: #e8f5e9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b1a14; } }
+  :root[data-theme="dark"] { --bg: #0b1a14; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; overscroll-behavior: none; }
+  body { font-family: "Press Start 2P", ui-monospace, monospace; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #game { display: block; width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; background: #000; touch-action: none; }
+  #touch { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
+  body:not(.touch) #touch button { min-width: 44px; height: 40px; font-size: 9px; opacity: .8; }
+  #touch .grp { display: flex; gap: 10px; pointer-events: auto; }
+  #touch button { font: inherit; font-size: 12px; color: #fff; background: var(--btn); border: 2px solid rgba(255,255,255,.35); border-radius: 14px; min-width: 58px; height: 58px; padding: 0 10px; touch-action: none; backdrop-filter: blur(4px); }
+  #touch button.on { background: var(--btn-on); }
+  #touch button.save { background: rgba(46,157,91,.7); }
+  @media (orientation: portrait) and (pointer: coarse) {
+    #rotate { display: flex !important; }
+  }
+  #rotate { display: none; position: fixed; inset: auto 0 0 0; justify-content: center; padding: 10px 16px; font-size: 9px; color: #ffe066; text-align: center; line-height: 1.6; pointer-events: none; top: 8px; bottom: auto; }
+</style>
+</head>
+<body>
+  <div id="wrap"><canvas id="game" aria-label="Pied Piper: Skate the Valley game"></canvas></div>
+  <div id="rotate">Turn your phone sideways for the best ride.</div>
+  <div id="touch" aria-hidden="true">
+    <div class="grp">
+      <button data-k="left">&#9664;</button>
+      <button data-k="right">&#9654;</button>
+      <button data-k="jump">OLLIE</button>
+    </div>
+    <div class="grp">
+      <button data-k="pin">WALL</button>
+      <button data-k="p">II</button>
+      <button data-k="m">&#9835;</button>
+      <button data-k=" " class="save">SAVE</button>
+    </div>
+  </div>
+  <script src="js/art.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
