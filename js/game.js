@@ -500,11 +500,11 @@
     m.update = dt => {
       m.msgT -= dt; time -= dt;
       real.forEach(w => { if (w.miss > 0) w.miss -= dt; });
+      if (pressed(...ACTION)) tryWord(real[cur]); // flag before moving, so a same-frame arrow can't shift the target
       if (pressed('arrowright', 'd')) { cur = (cur + 1) % real.length; sfx.click(); }
       if (pressed('arrowleft', 'a')) { cur = (cur - 1 + real.length) % real.length; sfx.click(); }
       if (pressed('arrowdown', 's')) { const c = real[cur]; let b = null; for (const w of real) if (w.y > c.y && (!b || w.y < b.y || (w.y === b.y && Math.abs(w.x - c.x) < Math.abs(b.x - c.x)))) b = w; if (b) cur = real.indexOf(b); }
       if (pressed('arrowup', 'w')) { const c = real[cur]; let b = null; for (const w of real) if (w.y < c.y && (!b || w.y > b.y || (w.y === b.y && Math.abs(w.x - c.x) < Math.abs(b.x - c.x)))) b = w; if (b) cur = real.indexOf(b); }
-      if (pressed(...ACTION)) tryWord(real[cur]);
       for (const tp of taps) { const w = real.find(w => inRect(tp, { x: w.x - 5, y: w.y - 6, w: w.w + 10, h: size + 12 })); if (w) { cur = real.indexOf(w); tryWord(w); } }
       if (found >= E) m.done = 'win';
       else if (mistakes >= 3 || time <= 0) m.done = 'lose';
@@ -531,7 +531,7 @@
       text('TAP typos  |  ARROWS + SPACE', W / 2, PY + PH - 28, 9, '#fff59d', 'center');
       msgUI(m);
     };
-    m.peek = () => ({ real, size });
+    m.peek = () => ({ real, size, E, found, mistakes, time, words });
     return m;
   }
 
@@ -1213,7 +1213,7 @@
     ctx.globalAlpha = pulse;
     rr(W / 2 - 170, 310, 340, 42, 21, '#ffe066');
     ctx.globalAlpha = 1;
-    text(touchUI ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 325, 12, '#1b2a20', 'center', false);
+    text(!fontsReady ? 'LOADING...' : (touchUI ? 'TAP TO START' : 'PRESS SPACE TO START'), W / 2, 325, 12, '#1b2a20', 'center', false);
     text(touchUI ? 'Hold left / right side to skate   Tap middle to save' : 'ARROWS skate   UP ollie   SPACE save   Q sticky wall   M mute   P pause', W / 2, 364, 7, '#b2c8bd', 'center', false);
     // secondary CTA: scan to play on a phone
     const m = 2, q = QR.length * m, cw = 300, ch = q + 16, cx = W / 2 - cw / 2, cy = 384;
@@ -1274,6 +1274,9 @@
   let last = performance.now();
   let paused = false;
   let lastScene = null, fadeT = 0, diveT = 0;
+  // wait for the pixel font so text layouts (e.g. Monica's slide) are measured with the real glyphs
+  let fontsReady = !document.fonts, startQueued = false;
+  if (document.fonts) { document.fonts.load('12px "Press Start 2P"').then(() => document.fonts.ready).then(() => { fontsReady = true; }, () => { fontsReady = true; }); setTimeout(() => { fontsReady = true; }, 1500); }
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     T += dt;
@@ -1287,7 +1290,9 @@
       // keep drawing, skip updates
     } else if (scene === 'title') {
       music(dt, 1);
-      if (go) { newGame(); scene = 'season'; G.cardT = 0; sfx.note(); }
+      if (go && !fontsReady) startQueued = true; // never drop an early press; start once the font is ready
+      if ((go || startQueued) && fontsReady) {
+        startQueued = false; newGame(); scene = 'season'; G.cardT = 0; sfx.note(); }
     } else if (scene === 'season') {
       music(dt, 1);
       G.cardT += dt;
@@ -1357,6 +1362,6 @@
     requestAnimationFrame(loop);
   }
   // Expose a tiny hook for automated testing
-  window.__pps = { press: k => pressedK.add(k), tap: (x, y) => taps.push({ x, y }), get G() { return G; }, get scene() { return scene; }, set scene(s) { scene = s; }, startMini: id => startMini(ZONES.find(z => z.id === id)), ZONES };
+  window.__pps = { get fontsReady() { return fontsReady; }, press: k => pressedK.add(k), tap: (x, y) => taps.push({ x, y }), get G() { return G; }, get scene() { return scene; }, set scene(s) { scene = s; }, startMini: id => startMini(ZONES.find(z => z.id === id)), ZONES };
   requestAnimationFrame(loop);
 })();
