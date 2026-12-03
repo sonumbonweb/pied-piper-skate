@@ -20,6 +20,7 @@
   #touch { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
   body:not(.touch) #touch button { min-width: 44px; height: 40px; font-size: 9px; opacity: .8; }
   #touch .grp { display: flex; gap: 10px; pointer-events: auto; }
+  body:not([data-scene="play"]) #touch { display: none; }
   #touch button { font: inherit; font-size: 12px; color: #fff; background: var(--btn); border: 2px solid rgba(255,255,255,.35); border-radius: 14px; min-width: 58px; height: 58px; padding: 0 10px; touch-action: none; backdrop-filter: blur(4px); }
   #touch button.on { background: var(--btn-on); }
   #touch button.save { background: rgba(46,157,91,.7); }

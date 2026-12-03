@@ -1174,35 +1174,53 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   function drawTitle() {
-    // attract mode: scrolling valley
+    // attract mode: the valley scrolls behind, blurred and dimmed so the menu reads cleanly
     if (!G) newGame();
-    G.cam = (T * 90) % (WORLD_W - W);
-    G.jx = G.cam + W * 0.45; G.jvx = 200; G.facing = 1;
+    G.cam = (T * 60) % (WORLD_W - W);
+    ctx.save();
+    ctx.filter = 'blur(5px) saturate(0.8)';
     drawSky(G.cam); drawFar(G.cam); drawMid(G.cam); drawBillboards(G.cam);
     rect(0, 426, W, 8, '#7cb342'); rect(0, 432, W, 40, '#d7ccc8'); rect(0, 470, W, 70, '#4a4d57');
-    for (let x = -(G.cam % 80); x < W; x += 80) rect(x, 505, 40, 4, '#ffeb3b');
-    drawJared(W * 0.45, FEET);
-    rect(0, 0, W, H, 'rgba(10,30,20,.45)');
+    ctx.restore();
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(6,22,16,.78)'); g.addColorStop(1, 'rgba(6,22,16,.9)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const touchUI = document.body.classList.contains('touch');
     // logo (original wordmark)
-    const bob = Math.sin(T * 2) * 4;
-    rr(W / 2 - 300, 50 + bob, 600, 130, 18, '#2e9d5b'); rr(W / 2 - 292, 58 + bob, 584, 114, 14, '#1f7a45');
-    text('PIED PIPER', W / 2, 78 + bob, 44, '#fff', 'center');
-    text('SKATE THE VALLEY', W / 2, 140 + bob, 16, '#b9f6ca', 'center');
-    // cast line-up
+    const bob = Math.sin(T * 2) * 3;
+    rr(W / 2 - 290, 28 + bob, 580, 112, 18, '#2e9d5b'); rr(W / 2 - 282, 36 + bob, 564, 96, 14, '#1f7a45');
+    text('PIED PIPER', W / 2, 52 + bob, 42, '#fff', 'center');
+    text('SKATE THE VALLEY', W / 2, 108 + bob, 14, '#b9f6ca', 'center');
+    // cast on a stage panel
+    rr(W / 2 - 350, 160, 700, 196, 16, 'rgba(255,255,255,.06)');
+    ctx.strokeStyle = 'rgba(185,246,202,.18)'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 349, 161, 698, 194);
     const cast = ['gilfoyle', 'dinesh', 'jared', 'richard', 'erlich', 'monica', 'jian'];
-    cast.forEach((k, i) => drawPerson(W / 2 - 270 + i * 90, 380, CH[k], 0.95, { anim: k === 'jared' ? 'point' : (k === 'gilfoyle' ? 'fold' : 'idle'), t: T + i, mood: k === 'erlich' || k === 'gilfoyle' ? 'smug' : (k === 'richard' ? 'worried' : 'happy'), look: i < 3 ? 1 : -1, hs: k === 'jared' && bigHead ? 1.7 : 1 }));
-    const blink = Math.sin(T * 5) > -0.3;
-    if (blink) text(document.body.classList.contains('touch') ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 410, 14, '#ffe066', 'center');
-    text('ARROWS/A-D skate  UP/W ollie  SPACE save  Q sticky wall  M mute  P pause', W / 2, 440, 8, '#e0f2f1', 'center');
-    text('No keyboard? Hold the left or right side of the screen to skate, tap the middle to save.', W / 2, 456, 7, '#b9f6ca', 'center');
-    if (best) text('BEST ' + best, W / 2, 474, 9, '#b9f6ca', 'center');
-    text('A fan-made tribute to HBO\'s Silicon Valley. Not affiliated with or endorsed by HBO.', W / 2, 500, 7, '#cfd8dc', 'center');
-    text('Original art and code. Character names and short quotes belong to their owners.', W / 2, 514, 7, '#90a4ae', 'center');
+    cast.forEach((k, i) => {
+      const x = W / 2 - 285 + i * 95;
+      ell(x, 322, 34, 6, 'rgba(0,0,0,.35)');
+      drawPerson(x, 322, CH[k], 0.9, { anim: k === 'jared' ? 'point' : (k === 'gilfoyle' ? 'fold' : 'idle'), t: T + i, mood: k === 'erlich' || k === 'gilfoyle' ? 'smug' : (k === 'richard' ? 'worried' : 'happy'), look: i < 3 ? 1 : -1, hs: k === 'jared' && bigHead ? 1.7 : 1 });
+      text(CH[k].name, x, 334, 7, k === 'jared' ? '#ffe066' : '#cfd8dc', 'center', false);
+    });
+    // start button
+    const pulse = 0.85 + 0.15 * Math.sin(T * 4);
+    ctx.globalAlpha = pulse;
+    rr(W / 2 - 180, 376, 360, 46, 23, '#ffe066');
+    ctx.globalAlpha = 1;
+    text(touchUI ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 392, 13, '#1b2a20', 'center', false);
+    // controls
+    text(touchUI ? 'Hold left / right side to skate   Tap middle to save' : 'ARROWS skate   UP ollie   SPACE save   Q sticky wall   M mute   P pause', W / 2, 438, 8, '#b2c8bd', 'center', false);
+    if (best) text('BEST SCORE ' + best, W / 2, 456, 8, '#b9f6ca', 'center', false);
+    // footer
+    rect(0, 494, W, 46, 'rgba(0,0,0,.45)');
+    text('A fan-made tribute to HBO\'s Silicon Valley. Not affiliated with or endorsed by HBO.', W / 2, 504, 7, '#90a4ae', 'center', false);
+    text('Original art, code and music. Character names and short quotes belong to their owners.', W / 2, 520, 7, '#78909c', 'center', false);
   }
   function drawSeasonCard() {
     const S = SEASONS[G.season];
     cardBG();
+    ctx.globalAlpha = 0.25;
     for (let i = 0; i < 16; i++) stickyNote(60 + (i * 157) % 860, 40 + (i * 89) % 470, 1.4, (i % 5 - 2) * 0.15, ['#ffe066', '#ffd1dc', '#b9f6ca', '#b3e5fc'][i % 4]);
+    ctx.globalAlpha = 1;
     rr(130, 60, 700, 420, 16, 'rgba(10,20,16,.92)');
     text('SEASON ' + G.season, W / 2, 92, 14, '#b9f6ca', 'center');
     text(S.title, W / 2, 120, 26, '#fff', 'center');
@@ -1241,6 +1259,7 @@
   // ---------------- main loop ----------------
   let last = performance.now();
   let paused = false;
+  let lastScene = null, fadeT = 0, diveT = 0;
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     T += dt;
@@ -1282,14 +1301,28 @@
       if (go && G.cardT > 1) { newGame(); scene = 'season'; G.cardT = 0; }
     }
 
+    // ----- scene transitions: fade between cards, dive (zoom-in) into the valley -----
+    if (scene !== lastScene) {
+      if (scene === 'play' && lastScene === 'season') { fadeT = 1; diveT = 1; }
+      else if (['season', 'over', 'win'].includes(scene)) fadeT = 1;
+      lastScene = scene;
+      document.body.dataset.scene = scene;
+    }
+    if (fadeT > 0) fadeT = Math.max(0, fadeT - dt * 1.8);
+    if (diveT > 0) diveT = Math.max(0, diveT - dt * 1.3);
+
     // ----- draw -----
     ctx.clearRect(0, 0, W, H);
+    let dive = diveT > 0 && (scene === 'play' || scene === 'mini');
+    if (dive) { const z = 1 + 0.18 * diveT * diveT; ctx.save(); ctx.translate(W / 2, H * 0.62); ctx.scale(z, z); ctx.translate(-W / 2, -H * 0.62); }
     if (scene === 'title') drawTitle();
     else if (scene === 'season') drawSeasonCard();
     else if (scene === 'over') drawOver();
     else if (scene === 'win') drawWin();
     else {
-      drawWorld(); drawHUD();
+      drawWorld();
+      if (dive) { ctx.restore(); dive = false; }
+      drawHUD();
       if (scene === 'mini' && G.mini) {
         G.mini.draw();
         if (G.mini.done) {
@@ -1301,6 +1334,8 @@
       }
       if (scene === 'quote') drawQuote();
     }
+    if (dive) ctx.restore();
+    if (fadeT > 0) { ctx.globalAlpha = fadeT * fadeT; rect(0, 0, W, H, '#06160f'); ctx.globalAlpha = 1; }
     drawToast();
     if (paused) { rect(0, 0, W, H, 'rgba(0,0,0,.5)'); text('PAUSED', W / 2, H / 2 - 20, 24, '#fff', 'center'); text('P / ESC to resume', W / 2, H / 2 + 20, 10, '#cfd8dc', 'center'); }
 
