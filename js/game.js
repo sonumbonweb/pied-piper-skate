@@ -152,9 +152,10 @@
     g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     for (const d of [-detune, detune]) {
       const o = AC.createOscillator(); o.type = type; o.frequency.value = mtof(midi); o.detune.value = d;
-      MB.warble.forEach(w => w.connect(o.detune));
+      const wb = MB.warble;
+      wb.forEach(w => w.connect(o.detune));
       o.connect(f); o.start(t); o.stop(t + dur + 0.05);
-      o.onended = () => { MB.warble.forEach(w => { try { w.disconnect(o.detune); } catch (e) { /* gone */ } }); };
+      o.onended = () => { wb.forEach(w => { try { w.disconnect(o.detune); } catch (e) { /* gone */ } }); };
     }
     f.connect(g); g.connect(MB.bus);
   }
@@ -189,17 +190,28 @@
     if (!musicBus()) return;
     const stepDur = 60 / (96 * speed) / 4;
     if (mNext < AC.currentTime) mNext = AC.currentTime + 0.05;
-    while (mNext < AC.currentTime + 0.15) {
-      const t = mNext, st = mStep % 16, bar = Math.floor(mStep / 16) % 8, ch = bar % 4;
-      if (KICK[st]) drum(t, 'kick');
-      if (SNARE[st]) drum(t, 'snare');
-      if (st % 2 === 0) drum(t, st === 14 ? 'openhat' : 'hat');
-      const b = BASSPAT[st];
-      if (b !== null) voice(t, ROOTS[ch] + b, stepDur * 1.8, { vol: 0.16, cutoff: 420, res: 9, detune: 12 });
-      if (st === 0 || st === 10) CHORDS[ch].forEach(n => voice(t, n, stepDur * (st === 0 ? 6 : 4), { type: 'square', vol: 0.035, cutoff: 1300, res: 2, detune: 7, attack: 0.02, env: 1.4 }));
-      if (bar % 2 === 1) for (const [s, n, len] of LEAD) if (s === st) voice(t, n + (bar >= 4 ? 12 : 0) - (ch === 1 ? 2 : 0), stepDur * len, { type: 'triangle', vol: 0.09, cutoff: 2400, res: 3, detune: 5, attack: 0.01, env: 1.2 });
-      mNext += stepDur; mStep++;
-    }
+    while (mNext < AC.currentTime + 0.15) { scheduleStep(mNext, stepDur); mNext += stepDur; mStep++; }
+  }
+  function scheduleStep(t, stepDur) {
+    const st = mStep % 16, bar = Math.floor(mStep / 16) % 8, ch = bar % 4;
+    if (KICK[st]) drum(t, 'kick');
+    if (SNARE[st]) drum(t, 'snare');
+    if (st % 2 === 0) drum(t, st === 14 ? 'openhat' : 'hat');
+    const b = BASSPAT[st];
+    if (b !== null) voice(t, ROOTS[ch] + b, stepDur * 1.8, { vol: 0.16, cutoff: 420, res: 9, detune: 12 });
+    if (st === 0 || st === 10) CHORDS[ch].forEach(n => voice(t, n, stepDur * (st === 0 ? 6 : 4), { type: 'square', vol: 0.035, cutoff: 1300, res: 2, detune: 7, attack: 0.02, env: 1.4 }));
+    if (bar % 2 === 1) for (const [s, n, len] of LEAD) if (s === st) voice(t, n + (bar >= 4 ? 12 : 0) - (ch === 1 ? 2 : 0), stepDur * len, { type: 'triangle', vol: 0.09, cutoff: 2400, res: 3, detune: 5, attack: 0.01, env: 1.2 });
+  }
+  // Offline render of the soundtrack (used to make trailer audio). Leaves the live audio untouched.
+  async function renderSoundtrack(sec, speed = 1) {
+    const OC = new OfflineAudioContext(2, Math.ceil(44100 * sec), 44100);
+    const saved = { AC, master, MB, muted, mStep, mNext };
+    AC = OC; master = OC.createGain(); master.gain.value = 0.22; master.connect(OC.destination); MB = null; muted = false; mStep = 0;
+    musicBus();
+    const stepDur = 60 / (96 * speed) / 4;
+    for (let t = 0.02; t < sec; t += stepDur) { scheduleStep(t, stepDur); mStep++; }
+    ({ AC, master, MB, muted, mStep, mNext } = saved);
+    return OC.startRendering();
   }
   function toggleMute() { muted = !muted; store.set('muted', muted); if (master) master.gain.value = muted ? 0 : 0.22; toast(muted ? 'Sound off' : 'Sound on'); }
 
@@ -1405,6 +1417,6 @@
     requestAnimationFrame(loop);
   }
   // Expose a tiny hook for automated testing
-  window.__pps = { get fontsReady() { return fontsReady; }, press: k => pressedK.add(k), tap: (x, y) => taps.push({ x, y }), get G() { return G; }, get scene() { return scene; }, set scene(s) { scene = s; }, startMini: id => startMini(ZONES.find(z => z.id === id)), ZONES };
+  window.__pps = { renderSoundtrack, get fontsReady() { return fontsReady; }, press: k => pressedK.add(k), tap: (x, y) => taps.push({ x, y }), get G() { return G; }, get scene() { return scene; }, set scene(s) { scene = s; }, startMini: id => startMini(ZONES.find(z => z.id === id)), ZONES };
   requestAnimationFrame(loop);
 })();
